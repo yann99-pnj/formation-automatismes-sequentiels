@@ -1,0 +1,339 @@
+@part Comprendre | Une machine, ses sens, ses muscles, sa logique.
+# systeme | Le système | Partie commande, partie opérative
+lead: Toute machine automatisée se raconte en deux moitiés. L'une agit : vérins, moteurs. L'autre décide. Entre les deux, des ordres et des comptes rendus.
+but: Découper une machine, et reconnaître un problème séquentiel.
+prep: Rien.
+@flow Pupitre::l'opérateur demande | Partie commande::elle décide | Préactionneur::distributeur, contacteur | Actionneur::vérin, moteur | Capteur::il rend compte
+Le **préactionneur** est l'interprète : la commande lui envoie quelques watts, il en laisse passer des milliers.
+## Combinatoire ou séquentiel ?
+- **Combinatoire** : les entrées suffisent pour connaître les sorties. Exemple : une lampe commandée par deux interrupteurs.
+- **Séquentiel** : il faut aussi savoir **ce qui s'est passé avant**. Exemple : un ascenseur.
+@sim hero
+Deux vérins, quatre capteurs. Dans la séquence A+ B+ A− B−, chaque situation est unique. Dans A+ B+ B− A−, avance pas à pas : à un moment, les capteurs disent exactement la même chose qu'avant, et pourtant l'ordre à donner est différent. **Il faut une mémoire.** Tout ce cours naît de là.
+## Notations
+@table Écriture | Sens
+A+ | Le vérin A sort
+A− | Le vérin A rentre
+a0 | Capteur : A est rentré
+a1 | Capteur : A est sorti
+dcy | Départ cycle
+@end
+? Un distributeur de café : combinatoire ou séquentiel ? | Séquentiel : il faut savoir combien de pièces sont déjà entrées.
+? Où ranger une électrovanne ? | Dans les préactionneurs : elle reçoit un ordre électrique et laisse passer l'air.
+# logique | L'algèbre de Boole | Calculer avec vrai et faux
+lead: Une condition de sécurité écrite en français prend trois lignes et se comprend de deux façons. En algèbre de Boole, elle prend une ligne et n'a qu'un sens.
+but: Traduire une phrase en équation et la transformer.
+prep: Le système.
+@table Règle | ET | OU
+Neutre | $a \cdot 1 = a$ | $a + 0 = a$
+Absorbant | $a \cdot 0 = 0$ | $a + 1 = 1$
+Complément | $a \cdot \bar a = 0$ | $a + \bar a = 1$
+Absorption | $a(a + b) = a$ | $a + ab = a$
+Astuce | $a(\bar a + b) = ab$ | $a + \bar a b = a + b$
+De Morgan | $\overline{ab} = \bar a + \bar b$ | $\overline{a+b} = \bar a\,\bar b$
+@end
+## De la phrase à l'équation
+« La presse descend si les deux mains sont posées hors réglage, ou si, en réglage, la clé est tournée avec une main au moins. »
+= P = g\,d\,\bar r + r\,c\,(g + d)
+Méthode : un « si » par terme, « et » devient un produit, « ou » une somme. Puis relis **chaque terme** en français.
+> **De Morgan sert tous les jours.** « Arrêter si le niveau est bas ou la pompe en défaut » donne, pour la marche : niveau non bas **et** pompe sans défaut. Le OU devient ET.
+> Une vraie commande bimanuelle demande plus que ce ET : les deux mains doivent arriver en moins d'une demi-seconde, et être relâchées entre deux cycles. Sinon, on bloque un bouton avec du ruban adhésif. Ce rôle revient à un relais de sécurité certifié.
+? Simplifie $ab + a\bar b + \bar a b$. | $a(b+\bar b) + \bar a b = a + \bar a b = a + b$.
+? Complément de $a + b\bar c$ ? | $\bar a(\bar b + c)$.
+# karnaugh | Karnaugh | Simplifier d'un coup d'œil
+lead: Une table de vérité de seize lignes, un tableau de quatre sur quatre, quelques ronds. L'équation la plus courte apparaît toute seule.
+but: Simplifier jusqu'à quatre variables, en utilisant les cas impossibles.
+prep: L'algèbre de Boole.
+On range la table de vérité pour que deux cases voisines ne diffèrent que d'**un** bit : 00, 01, 11, 10. C'est le code de Gray. Deux 1 voisins se fusionnent, car $a b + a\bar b = a$.
+@sim karnaugh
+## Les règles
+- Un groupe contient 1, 2, 4, 8 ou 16 cases.
+- Le plus **grand** possible, et le moins de groupes possible.
+- Les groupes peuvent se chevaucher.
+- Les bords se touchent : la colonne de gauche est voisine de celle de droite.
+- La variable qui change dans le groupe disparaît.
+Doubler un groupe retire une variable.
+## Les cas impossibles
+Un code de 0 à 9 sur quatre bits n'atteint jamais 10 à 15. Ces cases valent « peu importe » : on les prend si elles agrandissent un groupe.
+@code 01_logique.py
+Pour la presse, 5 termes de 4 variables deviennent 3 termes de 3. Pour l'afficheur, les cas impossibles réduisent encore l'équation.
+La méthode du programme, celle de **Quine et McCluskey**, fait ce que font tes yeux, et marche aussi au-delà de quatre variables.
+> « Impossible » n'est pas « jamais ». Un parasite peut produire le code 13. Demande-toi toujours ce que fera la machine dans ce cas.
+? Quatre 1 aux quatre coins d'un tableau 4 × 4. Combien de groupes ? | Un seul : les coins sont tous voisins.
+? Un groupe de 8 cases avec 4 variables. Combien de variables dans le terme ? | Une seule.
+# aleas | Les aléas | L'équation est juste, et pourtant…
+lead: Sur le papier, la sortie reste à 1. À l'oscilloscope, elle tombe un instant. Un relais s'en moque. Une bascule, non.
+but: Reconnaître un aléa et le couvrir.
+prep: Karnaugh.
+Une porte met un temps à répondre. Si un signal passe par deux chemins de longueurs différentes, les deux moitiés de l'équation ne changent pas au même moment.
+@sim alea
+@code 02_alea.py
+Sur le tableau de Karnaugh, l'aléa se voit : deux groupes **se touchent sans se chevaucher**. On ajoute le groupe qui fait le pont, ici $bc$. Il est inutile pour la logique, et indispensable pour le temps.
+## Où cela compte
+- Entrée d'horloge, remise à zéro, compteur : un pic d'une nanoseconde suffit.
+- Dans un automate programmable, presque jamais : il calcule sur une photo des entrées. Mais le même problème revient avec deux capteurs qui ne changent pas ensemble.
+- **Solution moderne** : tout synchroniser sur une horloge, et ne regarder qu'une fois le calcul stable.
+? $s = \bar a b + a c$. Quel terme ajouter ? | $bc$ : pour $b = c = 1$, la sortie ne dépend plus de $a$.
+# pneumatique | Les vérins | Choisir un muscle
+lead: Un vérin pneumatique pousse 500 N, coûte peu, supporte les chocs et ne grille jamais. Encore faut-il le choisir assez gros, mais pas trop : l'air comprimé coûte cher.
+but: Calculer un vérin et choisir son distributeur.
+prep: Force et pression.
+= F = p \cdot S = p\,\frac{\pi D^2}{4} \qquad F_{rentrée} = p\,\frac{\pi (D^2 - d^2)}{4}
+La tige prend de la place : le vérin **tire moins fort qu'il ne pousse**.
+@sim verin
+**Taux de charge** : effort demandé divisé par effort théorique. Vise 0,5 à 0,7. Au-delà, le mouvement devient lent et irrégulier.
+@code 05_verin.py
+## Le distributeur
+Il se nomme par « nombre d'orifices / nombre de positions ».
+@table Distributeur | Comportement sans courant | Usage
+5/2 monostable | Revient à sa position de repos | Mouvement qui doit reculer en cas de coupure
+5/2 bistable | Garde sa position | Serrage : la pièce ne tombe pas
+5/3 centre fermé | Bloque l'air des deux côtés | Arrêt en route, sans garantie de tenue
+@end
+> **La question de sécurité** : que fait la machine si le courant ou l'air se coupe **maintenant** ? La réponse choisit le distributeur, pas l'habitude.
+> **Danger** : un circuit coupé peut rester sous pression, et un vérin vertical descendre quand on purge. Il faut une vanne de sectionnement avec purge, et caler les charges avant d'y mettre les mains.
+Pour régler la vitesse, on freine l'air qui **sort** du vérin, pas celui qui entre : le mouvement est plus régulier.
+? Alésage 50 mm, 6 bar. Force en sortie ? | $6\times10^5 \times \pi \times 0{,}05^2/4 = 1178$ N.
+? Un vérin tient une vitre avec des ventouses. Monostable ou bistable ? | Bistable pour le vide : une coupure de courant ne doit pas lâcher la vitre.
+@part Le Grafcet | Le langage des machines.
+# regles | Les cinq règles | Lire un Grafcet sans hésiter
+lead: Un Grafcet n'est pas un dessin libre. Cinq règles disent exactement comment il évolue. Deux personnes qui le lisent voient la même machine.
+but: Appliquer les cinq règles, même dans les cas pièges.
+prep: Le système.
+@table Règle | Énoncé
+1. Situation initiale | Au départ, les étapes initiales sont actives
+2. Franchissement | Une transition est franchie si toutes les étapes d'avant sont actives **et** sa réceptivité est vraie
+3. Évolution | Toutes les étapes d'après s'activent, toutes celles d'avant se désactivent, en même temps
+4. Simultanéité | Les transitions franchissables ensemble sont franchies ensemble
+5. Conflit | Une étape activée et désactivée à la fois reste active
+@end
+@code 03_regles.py
+## Lire le quatrième exemple
+Deux branches en OU, deux conditions vraies : **les deux partent**. Le Grafcet ne choisit pas à ta place. C'est la faute la plus fréquente dans les copies. Écris `a` et `b.a'`, ou rends les conditions exclusives par la mécanique.
+## Et le cinquième
+Si deux réceptivités qui se suivent sont vraies ensemble, les étapes défilent sans s'arrêter. On parle d'étapes **fugaces**. Si la boucle est complète, il n'y a pas d'état stable : le dessin est faux.
+> Notre moteur est écrit en cinquante lignes, dans `grafcet.py`. Lis-le : c'est la traduction directe des cinq règles.
+? Deux transitions précédées de la même étape, réceptivités $a$ et $\bar a$. Correct ? | Oui : exactement une des deux est toujours vraie.
+? Une étape peut-elle n'avoir aucune transition après elle ? | Oui, c'est une étape puits. Le cycle s'arrête là, ce qui est rarement voulu.
+# structures | Les structures | Choisir, attendre, sauter, répéter
+lead: Avec quatre motifs, on dessine toutes les machines : une branche au choix, des branches ensemble, un saut, une reprise.
+but: Utiliser le OU, le ET, le saut et la reprise sans se tromper.
+prep: Les cinq règles.
+@sim parallele
+Les deux branches avancent chacune à leur rythme. La transition du bas attend que **les deux** soient arrivées. Termine l'une et essaie de passer.
+@table Motif | Trait | Fermeture
+Choix (OU) | Simple | Une transition par branche, avant la jonction
+Ensemble (ET) | Double | Une seule transition, après la barre
+Saut | Simple | On passe des étapes
+Reprise | Simple | On remonte, avec un compteur
+@end
+> **Règle d'or** : ce qui s'ouvre en ET se ferme en ET. Ce qui s'ouvre en OU se ferme en OU. Un ET fermé en OU laisse des étapes actives derrière lui. Un OU fermé en ET bloque pour toujours.
+## Les étapes d'attente
+À la fin de chaque branche parallèle, on met une étape **vide**. Sans elle, l'action de la branche rapide continuerait pendant que l'autre finit.
+## Répéter $n$ fois
+Une étape met le compteur à zéro. Une autre l'augmente. Deux transitions suivent : `[C < 3]` remonte, `[C = 3]` continue. Elles s'excluent.
+? Une perceuse perce trois trous, puis libère. Quelle structure ? | Une reprise de séquence avec compteur.
+? Un robot charge la pièce suivante pendant que l'usinage tourne. Et si l'usinage finit avant ? | Une divergence en ET. L'usinage attend dans son étape vide.
+# actions | Les actions | Quand, combien de temps, à quelle condition
+lead: « Ouvrir la vanne » peut vouloir dire : tant que l'étape dure, jusqu'à nouvel ordre, ou après deux secondes. Le dessin doit le préciser.
+but: Choisir le bon type d'action et gérer le temps et les fronts.
+prep: Les cinq règles.
+@table Type | Écriture | Effet
+Continue | `V` | À 1 tant que l'étape est active
+Conditionnelle | `V` avec condition `n` | À 1 si l'étape est active et `n` vrai
+Retardée | `2s/X3` en condition | Commence 2 s après l'étape
+Limitée | Condition « non 2s/X3 » | S'arrête après 2 s
+Mémorisée à l'activation | `V := 1` | Reste à 1 jusqu'à un `V := 0`
+Au franchissement | `C := C + 1` | Une seule fois
+@end
+Si **une** étape active demande une action continue, la sortie est à 1. Si aucune ne la demande, elle est à 0.
+## Le temps
+`3s/X12` devient vrai quand l'étape 12 est active depuis 3 secondes. Si l'étape se désactive, tout repart de zéro.
+## Le front
+`↑m` n'est vrai qu'à l'instant où `m` passe de 0 à 1. Sans front, un opérateur qui garde le doigt sur le bouton lance deux cycles.
+> Autre solution, souvent plus claire : une étape finale qui attend `m` **relâché**. C'est ce que fait la poinçonneuse, plus loin.
+? Bride mémorisée à 1 à l'étape 2. La machine s'arrête en défaut à l'étape 3. État de la bride ? | Toujours serrée, tant qu'aucune étape n'écrit 0. Est-ce voulu ? C'est à toi de le décider.
+? Klaxon pendant les deux premières secondes de l'étape 5 ? | Action continue avec la condition « non 2s/X5 ».
+# equations | Les équations | Du dessin au programme ou aux relais
+lead: Chaque étape est une mémoire d'un bit. Quand s'allume-t-elle ? Quand s'éteint-elle ? Deux questions, et tout Grafcet devient des équations.
+but: Mettre n'importe quel Grafcet en équations.
+prep: Les cinq règles, l'algèbre de Boole.
+= FT_i = \Big(\prod X_{avant}\Big)\cdot r_i
+= X_n = \sum FT_{arrivantes} + X_n\cdot\overline{\sum FT_{partantes}}
+L'activation est **à l'extérieur** du produit : elle gagne. C'est exactement la règle 5.
+@code 04_equations.py
+Le programme écrit les équations tout seul, puis compare les équations et le dessin sur 20 000 entrées au hasard. Aucun désaccord.
+## Trois réalisations
+@table Technologie | Une étape devient
+Automate programmable | Un bit interne, ou une valeur de `Etape`
+Relais ou pneumatique | Un module à mise à 1 et remise à 0
+VHDL | Une bascule
+@end
+> **L'ordre compte.** Calcule d'abord **toutes** les transitions, ensuite toutes les étapes, enfin les actions. Mélanger les deux premiers, c'est traverser deux étapes en un cycle.
+Et l'initialisation : à la mise sous tension, les étapes initiales à 1, **toutes les autres à 0**.
+? Équation de l'étape 3, atteinte depuis 2 par $a$ ou depuis 5 par $b$, quittée par $c$ ? | $X_3 = X_2 a + X_5 b + X_3\cdot\overline{X_3 c}$, soit $X_2 a + X_5 b + X_3\bar c$.
+? Un Grafcet de 12 étapes, sans parallélisme. Combien de bits au minimum ? | 4, en codant le numéro. En pratique, 12 bits sont plus lisibles.
+@part Méthodes | Du cahier des charges à une machine complète.
+# sequences | Les séquences | La méthode cascade
+lead: A+ B+ B− A− : quatre mouvements, et déjà un piège. La méthode cascade le résout sans réfléchir, même avec des relais ou de l'air.
+but: Découper une séquence en groupes et trouver le nombre de mémoires.
+prep: Le système, les équations.
+On coupe la séquence en **groupes**. Dans un groupe, une lettre n'apparaît qu'une fois. Dès qu'elle revient, on ouvre un nouveau groupe.
+@code 06_sequences.py
+## Comment ça marche
+Un seul groupe est alimenté à la fois. Les deux ordres B+ et B− étant dans des groupes différents, ils ne peuvent **jamais** se battre.
+- $n$ groupes demandent $n - 1$ mémoires à deux positions.
+- Le premier mouvement d'un groupe part dès que le groupe est alimenté.
+- Les suivants attendent le capteur du mouvement d'avant.
+- Le dernier capteur du groupe fait passer au groupe suivant.
+## Cascade ou Grafcet ?
+La cascade économise les mémoires : c'était précieux avec des relais. Avec un automate, un bit ne coûte rien. On prend le Grafcet, une mémoire par étape, bien plus facile à dépanner. **Mais** la cascade reste au programme des examens, et dans beaucoup d'armoires anciennes.
+? Groupes de A+ C+ A− B+ B− C− ? | A+ C+, puis A− B+, puis B− C−. Trois groupes, deux mémoires.
+? Pourquoi A+ B+ A− B− ne pose-t-elle pas de problème ? | Les quatre combinaisons de capteurs sont toutes différentes.
+# hierarchie | La hiérarchie | Un Grafcet qui en commande un autre
+lead: Une machine réelle a cent étapes. Personne ne lit un dessin de cent étapes. On le découpe, et l'on donne des ordres entre les morceaux.
+but: Synchroniser, regrouper et forcer des Grafcets.
+prep: Les structures.
+@table Outil | Idée
+Synchronisation | Un Grafcet teste `X12` d'un autre dans sa réceptivité
+Macro-étape | Une étape M3 qui contient une petite séquence, de E3 à S3
+Encapsulation | Une étape contient un Grafcet, qui n'existe que tant qu'elle est active
+Forçage | `F/GP:{0}` : le chef impose une situation à un autre
+@end
+## Appel et réponse
+Pour lancer une tâche : le Grafcet principal entre dans l'étape 20. La tâche démarre avec `X20`. Finie, elle attend dans son étape 9. Le principal voit `X9`, quitte 20. La tâche voit « non X20 » et revient au départ. **Quatre échanges**, et aucun malentendu possible.
+## Le forçage
+Il est prioritaire sur les cinq règles, et le Grafcet forcé reste **figé** tant que l'ordre dure. On l'emploie pour l'arrêt d'urgence et l'initialisation.
+> **Le sens de la hiérarchie ne se retourne pas.** La sécurité force la conduite, la conduite force la production. Jamais l'inverse, et jamais deux chefs pour un même Grafcet.
+? Différence entre macro-étape et encapsulation ? | La macro-étape va jusqu'à sa fin, elle n'est qu'une écriture. L'encapsulation peut être coupée à tout moment, quand l'étape du dessus se désactive.
+? `F/GP:{*}` ? | Le Grafcet GP est figé dans sa situation actuelle. Utile pour une pause.
+# gemma | Le GEMMA | Penser à tous les modes
+lead: Le cycle normal, c'est 20 % du travail. Le reste : démarrer, s'arrêter proprement, réparer, repartir. Le GEMMA est la liste de tout ce qu'on oublie.
+but: Choisir les modes d'une machine et leurs passages.
+prep: La hiérarchie.
+Le guide GEMMA range les modes en trois familles.
+@table Famille | Cases principales
+A : arrêts | A1 état initial, A2 arrêt en fin de cycle, A5 préparation, A6 mise en position initiale, A7 position déterminée
+F : fonctionnement | F1 production, F2 marche de préparation, F3 clôture, F4 vérification dans le désordre, F5 dans l'ordre
+D : défaillances | D1 arrêt d'urgence, D2 diagnostic, D3 production malgré tout
+@end
+@sim gemma
+Essaie de passer directement de l'arrêt d'urgence à la production. Impossible, et c'est tout l'intérêt.
+## L'utiliser
+Prends la feuille. Raye ce que ta machine n'aura pas. Relie ce qui reste, et écris sur **chaque flèche** la condition. Chaque flèche oubliée est une question que l'opérateur posera un dimanche.
+> **Le chemin minimal** : A1 vers F1 vers A2 vers A1, et depuis **partout** vers D1, puis A5, A6, A1. Une machine livrée sans A6 ne sait pas repartir après un arrêt au milieu d'un cycle.
+? F4 et F5 : pourquoi les deux ? | F4 : commander chaque mouvement séparément, pour réparer. F5 : suivre le cycle pas à pas, pour régler.
+? Après un arrêt d'urgence, une pièce est restée dans la pince. Quelle case s'en occupe ? | A5 : préparer la remise en route. Retirer la pièce fait partie du mode opératoire.
+@part Études de cas | Trois machines, étudiées à fond.
+# projet1 | Poinçonneuse | Étude 1 : serrer, poinçonner, libérer
+lead: Un vérin serre, l'autre poinçonne. Et si le poinçon descendait sur une pièce mal serrée ? Le programme vérifie que cela n'arrive jamais.
+but: Aller du cahier des charges au diagramme des phases.
+prep: Les actions, les séquences.
+## Le cahier des charges
+- Séquence A+ B+ B− A−, un cycle par appui sur `dcy`.
+- Le poinçon ne descend qu'après 0,3 s de serrage.
+- Distributeurs bistables : la pièce reste serrée si le courant se coupe.
+## Le Grafcet
+@table Étape | Action | Réceptivité suivante
+0 | Rien | `dcy.piece.a0.b0`
+1 | A+ | `a1.(0,3s/X1)`
+2 | B+ | `b1`
+3 | B− | `b0`
+4 | A− | `a0`
+5 | Rien | `dcy` relâché
+@end
+@code projet1_poinconneuse.py
+## Ce que montre l'essai
+Le diagramme des phases se lit comme une partition. B commence quand A est en haut, A redescend quand B est rentré. À chaque pas, une ligne `assert` vérifie que le poinçon ne bouge jamais sur une pièce non serrée.
+**Regarde l'étape 1** : 0,8 s de course. La temporisation de 0,3 s est comptée depuis le **début** de l'étape. Elle est donc déjà finie quand `a1` arrive, et ne sert à rien ! Le cahier des charges n'est pas respecté.
+? Comment corriger ? | Une étape de plus : l'étape 1 finit sur `a1`, puis une étape 1bis, toujours serrée, finit sur `0,3s/X1bis`.
+? Deux pannes, et la machine attend en silence. Que faut-il ajouter ? | Un temps maximal par étape, et un message qui nomme le capteur attendu.
+> C'est volontaire : l'essai montrait un cycle parfait. **Seule la relecture du cahier des charges**, ligne par ligne, trouve ce genre d'erreur.
+# projet2 | Zone commune | Étude 2 : prouver qu'il n'y aura pas d'accident
+lead: Deux chariots, un seul passage. Essayer mille fois sans collision ne prouve rien. Un petit programme peut examiner toutes les situations, sans exception.
+but: Partager une ressource, et vérifier un Grafcet de façon exhaustive.
+prep: Les structures.
+## L'idée du jeton
+Une étape supplémentaire, active quand la zone est **libre**. Pour entrer, un chariot prend le jeton. En sortant, il le rend. Une étape ne peut pas être prise deux fois : la zone est protégée.
+Reste l'arrivée simultanée. Deux transitions franchissables ensemble le sont **toutes les deux** (règle 4), même si elles partagent une étape. Il faut donc une **priorité** : le chariot 2 passe si le premier n'est pas en train de demander.
+@code projet2_chariots.py
+## Ce que montre l'essai
+- **Naïve** : « j'entre si l'autre n'y est pas ». Le programme trouve l'accident en deux étapes : ils arrivent au même instant, chacun voit la zone vide.
+- **Sans remise** : pas de collision, mais un jeton jamais rendu. Tout finit par se bloquer. **Sûr n'est pas vivant.**
+- **Sémaphore** : 15 situations, aucune collision, et un retour au départ toujours possible.
+Cette méthode s'appelle la **vérification de modèle**. Elle a deux questions : rien de mauvais n'arrive (sûreté), quelque chose de bon finit par arriver (vivacité).
+> La preuve porte sur le **dessin**. Si un capteur ment, ou si un chariot patine, elle ne vaut plus. On garde donc un pare-chocs et un arrêt matériel.
+? Pourquoi 15 situations et non 16 ? | $4 \times 4 = 16$, moins celle où les deux sont dans la zone.
+? Trois chariots, même zone. Que changer ? | Un seul jeton suffit encore. La priorité doit départager trois demandes, et un tour de rôle éviterait que le dernier attende toujours.
+# projet3 | Cellule robotisée | Étude 3 : sécurité, conduite, production
+lead: Un manipulateur prend et dépose des pièces. Deux mille fois, on appuie sur l'arrêt d'urgence à un instant pris au hasard. Il doit toujours s'arrêter, et toujours savoir repartir.
+but: Construire trois Grafcets hiérarchisés à partir du GEMMA.
+prep: La hiérarchie, le GEMMA.
+@table Grafcet | Rôle | Ses étapes
+GS | Sécurité | 90 arrêt d'urgence, 91 autorisé
+GC | Conduite | 50 arrêt initial, 51 production, 52 arrêt demandé, 53 mise en position
+GP | Production | 0 à 6 : descendre, prendre, monter, aller, poser, revenir
+@end
+GS à l'étape 90 **force** GC en 50 et GP en 0. Aucun ordre ne sort.
+@code projet3_cellule.py
+## Quatre exigences, vérifiées à chaque essai
+- Tout mouvement s'arrête au tour suivant.
+- Relâcher le bouton et appuyer sur Marche ne fait **rien** bouger : il faut réarmer.
+- **La pince garde sa pièce.** Couper « toutes les sorties » l'aurait lâchée. L'état sûr n'est pas toujours zéro.
+- La mise en position monte **avant** d'aller à gauche. Dans l'ordre inverse, le bras balaierait la table.
+2 000 arrêts, 2 000 reprises. Dans la moitié des cas, une pièce était dans la pince.
+> Ce programme montre la logique. Sur une vraie cellule, l'arrêt d'urgence coupe l'énergie par une chaîne de sécurité câblée, sans demander l'avis de ce programme.
+? Où va la pièce que la pince tenait ? | Dans cet exemple, elle est lâchée en position de référence. Une vraie machine la dépose dans un bac de rebut, car on ignore si son cycle était complet.
+? À toi : ajoute un mode pas à pas (F5). | Chaque transition de GP reçoit la condition « automatique, ou front sur le bouton pas ».
+@part Réviser | Pour l'examen et pour plus tard.
+# examen | Examen corrigé | Un sujet d'examen, corrigé
+lead: Un poste de marquage. Cherche avant d'ouvrir.
+but: Enchaîner les méthodes du cours.
+prep: Toutes les leçons.
+## Le sujet
+Un vérin A amène une boîte. Un vérin B descend un tampon, attend 1 s, remonte. A recule. On répète trois fois, puis un tapis T évacue pendant 4 s. Pression : 6 bar.
+? 1. Séquence et groupes ? | A+ B+ B− A−. Groupes : A+ B+, puis B− A−. Une mémoire.
+? 2. Le tampon doit appuyer à 300 N, taux de charge 0,6. Alésage ? | Il faut 500 N théoriques : $D = \sqrt{4F/(\pi p)} = 32{,}6$ mm. On prend 40 mm.
+? 3. Trace le Grafcet. | 0 attente ; 1 A+ ; 2 B+ ; 3 attente 1 s, B maintenu ; 4 B− ; 5 A−, avec C := C + 1 à l'activation ; retour en 1 si C < 3, sinon 6 : T pendant 4 s ; puis 0.
+? 4. Où remettre le compteur à zéro ? | À l'activation de l'étape 0 ou de l'étape 6, une seule fois.
+? 5. Réceptivités après l'étape 5 ? | `a0.[C<3]` et `a0.[C=3]` : elles s'excluent.
+? 6. Équation de l'étape 1 ? | $X_1 = X_0\,dcy + X_5\,a_0\,[C\lt3] + X_1\,\overline{a_1}$.
+? 7. Simplifie $\bar a \bar b c + \bar a b c + a b c + a b \bar c$. | $\bar a c + a b$. Pour éviter l'aléa, ajouter $bc$.
+? 8. Distributeur de B : quelle sorte ? | Monostable : en cas de coupure, le tampon remonte seul.
+? 9. Le tapis démarre pendant qu'un opérateur retire une boîte. Quel mode manquait ? | Un mode de réglage F4, et surtout une protection : carter ou barrière, reliée à la sécurité.
+? 10. Après un arrêt d'urgence à l'étape 3, que doit faire A6 ? | B−, puis A−, dans cet ordre, puis C remis à zéro.
+# memo | Formulaire | Formulaire et glossaire
+lead: L'essentiel, sur une page.
+but: Retrouver une règle ou une formule en dix secondes.
+prep: Rien.
+## Formules
+@table Sujet | Formule
+De Morgan | $\overline{ab} = \bar a+\bar b$ et $\overline{a+b} = \bar a\,\bar b$
+Astuce | $a + \bar a b = a + b$
+Transition | $FT = \prod X_{avant}\cdot r$
+Étape | $X = \sum FT_{arr} + X\,\overline{\sum FT_{part}}$
+Force de sortie | $p\,\pi D^2/4$
+Force de rentrée | $p\,\pi (D^2-d^2)/4$
+Cascade | $n$ groupes, $n-1$ mémoires
+@end
+## Contrôler un Grafcet
+@table À vérifier | Pourquoi
+Étape, transition, étape, transition | Jamais deux du même genre à la suite
+Les OU s'excluent | Sinon deux branches partent
+Un ET fermé par un ET | Sinon des étapes restent actives
+Une étape vide en fin de branche parallèle | Couper l'action de la plus rapide
+Un temps maximal par étape | Ne jamais attendre en silence
+Une étape où `dcy` est relâché | Éviter le cycle double
+Un chemin depuis l'arrêt d'urgence | Savoir repartir
+@end
+## Glossaire
+@table Mot | Sens | En anglais
+Réceptivité | Condition d'une transition | transition condition
+Étape fugace | Traversée sans s'arrêter | transient step
+Forçage | Situation imposée par un autre Grafcet | forcing
+Préactionneur | Interface de puissance | pre-actuator
+Alésage | Diamètre intérieur du vérin | bore
+Bistable | Garde sa position | double solenoid
+Aléa | Pic dû aux retards | hazard, glitch
+Sûreté, vivacité | Rien de mauvais ; quelque chose de bon | safety, liveness
+@end
